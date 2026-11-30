@@ -18,7 +18,7 @@ The design and roadmap are in [plan.md](plan.md).
 
 ## Download and run
 
-The repository is at **https://github.com/randomX28/kiosk-game**. If it is private, the owner has to add you as a collaborator first. Then sign in to GitHub when `git clone` asks for it.
+The repository is at **https://github.com/randomX28/kiosk-game**. Anyone can download it; no GitHub account is needed.
 
 ### Windows
 
