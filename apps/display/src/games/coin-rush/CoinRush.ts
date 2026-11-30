@@ -158,6 +158,7 @@ export class CoinRush implements GameModule {
       r.coins += c.value;
       if (c.value > 1)
         popText(this.scene, c.sprite.x, c.sprite.y, `+${c.value}`, SLOTS[r.entry.slot].colour, 64);
+      this.scene.tweens.killTweensOf(c.sprite); // big coins wobble forever
       c.sprite.destroy();
       return false;
     });

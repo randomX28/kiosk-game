@@ -121,7 +121,7 @@ export class AirHockey implements GameModule {
       axis: { x: 0, y: 0 },
       vel: { x: 0, y: 0 },
       team: 'top',
-      credited: 0,
+      credited: teamRound() ? entry.score : 0,
     });
     this.retarget();
   }
@@ -145,32 +145,46 @@ export class AirHockey implements GameModule {
 
   /** Before the round starts, (re)pick teams and line paddles up in front of their goals. */
   private retarget() {
+    const teams = assignTeams([...this.paddles.values()].map((p) => p.entry.slot));
     if (this.clock > 0) {
-      // Mid-round: keep teams; a new paddle (display restart) goes to its natural side
-      const teams = assignTeams([...this.paddles.values()].map((p) => p.entry.slot));
+      // Mid-round: keep teams; only a new paddle gets placed
       for (const p of this.paddles.values()) {
         if (!p.sprite.getData('placed')) {
           p.team = teams.get(p.entry.slot)!;
           this.place(p, 0, 1);
-          // Display restarted mid-round: the roster still has the team's score
-          this.goals[p.team] = Math.max(this.goals[p.team], p.entry.score);
-          this.teamScore[p.team].setText(String(this.goals[p.team]));
         }
       }
-      this.updateLabels();
-      return;
+    } else {
+      for (const team of ['top', 'bottom'] as Team[]) {
+        const members = [...this.paddles.values()]
+          .filter((p) => teams.get(p.entry.slot) === team)
+          .sort((a, b) => a.entry.slot.localeCompare(b.entry.slot));
+        members.forEach((p, i) => {
+          p.team = team;
+          this.place(p, i, members.length);
+        });
+      }
     }
-    const teams = assignTeams([...this.paddles.values()].map((p) => p.entry.slot));
-    for (const team of ['top', 'bottom'] as Team[]) {
-      const members = [...this.paddles.values()]
-        .filter((p) => teams.get(p.entry.slot) === team)
-        .sort((a, b) => a.entry.slot.localeCompare(b.entry.slot));
-      members.forEach((p, i) => {
-        p.team = team;
-        this.place(p, i, members.length);
-      });
-    }
+    this.restoreGoals();
     this.updateLabels();
+  }
+
+  /**
+   * After a display restart mid-round the roster still has everyone's score:
+   * rebuild the team goals from it. Normally every member shows the team's
+   * goals; in a 2v2 round each goal is credited to one player, so add them up.
+   */
+  private restoreGoals() {
+    for (const team of ['top', 'bottom'] as Team[]) {
+      const members = [...this.paddles.values()].filter((p) => p.team === team);
+      const fromRoster = teamRound()
+        ? members.reduce((sum, p) => sum + p.entry.score, 0)
+        : Math.max(0, ...members.map((p) => p.entry.score));
+      if (fromRoster > this.goals[team]) {
+        this.goals[team] = fromRoster;
+        this.teamScore[team].setText(String(fromRoster));
+      }
+    }
   }
 
   private updateLabels() {

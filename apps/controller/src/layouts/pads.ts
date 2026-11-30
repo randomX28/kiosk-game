@@ -51,7 +51,7 @@ export function mountOneButton(zone: HTMLElement, label: string, send: (i: Input
 
 const ARROWS = { up: '▲', left: '◀', right: '▶', down: '▼' } as const;
 
-/** Four arrow buttons in a cross (Light Cycles). Swiping anywhere also turns. */
+/** Four big arrow buttons in a cross (Light Cycles). */
 export function mountDpad(zone: HTMLElement, send: (i: Input) => void) {
   const pad = el('div', 'dpad');
   for (const dir of ['up', 'left', 'right', 'down'] as const) {

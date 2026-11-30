@@ -183,6 +183,7 @@ export class PaintArena implements GameModule {
       duration: 500,
       onComplete: () => splash.destroy(),
     });
+    this.scene.tweens.killTweensOf(b.list); // the ring pulses forever
     b.destroy();
     this.nextBucket = this.clock + PAINT.bucketEveryMs;
   }
