@@ -1,0 +1,285 @@
+:root {
+  --bg: #0b0d17;
+  --fg: #ffffff;
+  --muted: #9aa0b4;
+  --player: #0b0d17;
+  --on-player: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+  overscroll-behavior: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.center {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.big {
+  font-size: 1.25rem;
+  max-width: 22rem;
+  margin: 0;
+}
+
+.huge {
+  font-size: 5rem;
+  font-weight: 800;
+  margin: 0;
+  line-height: 1;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.muted-on {
+  opacity: 0.75;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 20rem;
+}
+
+label {
+  color: var(--muted);
+}
+
+input {
+  font: inherit;
+  font-size: 1.5rem;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 2px solid #2c3257;
+  background: #161a2e;
+  color: var(--fg);
+  text-align: center;
+}
+
+.btn {
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 700;
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0b0d17;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: inherit;
+  border: 2px solid currentColor;
+  opacity: 0.85;
+}
+
+.btn.small {
+  font-size: 1rem;
+  padding: 10px 18px;
+}
+
+/* ---------- in a slot: colour = your colour on the big screen ---------- */
+
+.player {
+  background: var(--player);
+  color: var(--on-player);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background: rgb(0 0 0 / 0.2);
+  font-size: 1.25rem;
+  font-weight: 700;
+  width: 100%;
+}
+
+.fixed-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.badge {
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.time {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ping {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+}
+.ping.ok {
+  color: #a5f3a8;
+}
+.ping.warn {
+  color: #ffe082;
+}
+.ping.bad {
+  color: #ff8a80;
+}
+
+.scoreline {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 16px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  background: rgb(0 0 0 / 0.1);
+}
+
+.ready-btn {
+  font: inherit;
+  font-size: 2.5rem;
+  font-weight: 800;
+  width: min(80vw, 18rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 8px solid var(--on-player);
+  background: transparent;
+  color: var(--on-player);
+  touch-action: manipulation;
+}
+
+.ready-btn.on {
+  background: var(--on-player);
+  color: var(--player);
+}
+
+.pad-area {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.zone {
+  position: relative;
+  flex: 1;
+  touch-action: none;
+}
+
+.pad-buttons {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 16px;
+  z-index: 5;
+}
+
+.pad-buttons:empty {
+  display: none;
+}
+
+/* Big round action button with a cooldown ring (--cool: 0 → 1) */
+.action-btn {
+  --cool: 1;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 0;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--player);
+  background:
+    radial-gradient(circle, var(--on-player) 0 58%, transparent 59%),
+    conic-gradient(var(--on-player) calc(var(--cool) * 360deg), rgb(0 0 0 / 0.25) 0);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
+  touch-action: none;
+  transition: transform 60ms;
+}
+
+.action-btn.pressed {
+  transform: translateY(4px) scale(0.96);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+
+.action-btn.cooling {
+  opacity: 0.75;
+}
+
+.hint {
+  position: absolute;
+  /* Top of the touch area, clear of the action buttons at the bottom */
+  inset: 6% 0 auto;
+  margin: 0;
+  text-align: center;
+  opacity: 0.6;
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 4rem;
+  font-weight: 800;
+  z-index: 10;
+}

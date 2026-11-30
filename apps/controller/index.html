@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0d17" />
+    <title>Play</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Connecting / rejected / kicked -->
+    <section id="screen-msg" class="screen center">
+      <h1>Game Zone</h1>
+      <p id="msg-text" class="big">Connecting…</p>
+      <button id="msg-btn" class="btn" hidden>Try again</button>
+    </section>
+
+    <!-- Name entry -->
+    <section id="screen-join" class="screen center" hidden>
+      <h1>Game Zone</h1>
+      <form id="join-form">
+        <label for="name">Your name</label>
+        <input
+          id="name"
+          name="name"
+          maxlength="14"
+          autocomplete="off"
+          autocapitalize="words"
+          enterkeyhint="go"
+          required
+        />
+        <button type="submit" class="btn">Join</button>
+      </form>
+    </section>
+
+    <!-- Waiting in the queue -->
+    <section id="screen-queued" class="screen center" hidden>
+      <p class="muted">You're in line</p>
+      <p id="queue-pos" class="huge">#1</p>
+      <p class="big">Watch the big screen. Your phone will buzz when it's your turn.</p>
+      <button id="queue-leave" class="btn ghost">Leave the line</button>
+    </section>
+
+    <!-- In a slot, waiting in the lobby -->
+    <section id="screen-lobby" class="screen player center" hidden>
+      <header class="bar fixed-top">
+        <span class="badge"></span>
+        <span class="name"></span>
+      </header>
+      <p id="lobby-game" class="muted-on"></p>
+      <button id="ready-btn" class="ready-btn">READY</button>
+      <p id="lobby-status" class="big"></p>
+      <button id="lobby-leave" class="btn ghost small">Leave</button>
+    </section>
+
+    <!-- Playing -->
+    <section id="screen-pad" class="screen player" hidden>
+      <header class="bar">
+        <span class="badge"></span>
+        <span class="name"></span>
+        <span id="pad-time" class="time"></span>
+        <span id="pad-ping" class="ping"></span>
+      </header>
+      <div class="scoreline">
+        <span id="pad-score">0 pts</span>
+        <span id="pad-rank"></span>
+      </div>
+      <div class="pad-area">
+        <div id="pad-zone" class="zone">
+          <p id="pad-hint" class="hint">Drag anywhere to move</p>
+        </div>
+        <!-- Action buttons sit outside the joystick zone so both thumbs work at once -->
+        <div id="pad-buttons" class="pad-buttons"></div>
+        <div id="pad-overlay" class="overlay" hidden></div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="screen-results" class="screen player center" hidden>
+      <header class="bar fixed-top">
+        <span class="badge"></span>
+        <span class="name"></span>
+      </header>
+      <p class="muted-on">You placed</p>
+      <p id="res-rank" class="huge"></p>
+      <p id="res-score" class="big"></p>
+      <p id="res-next" class="muted-on"></p>
+    </section>
+
+    <!-- Rotated out -->
+    <section id="screen-done" class="screen center" hidden>
+      <h1>Thanks for playing!</h1>
+      <p id="done-text" class="big"></p>
+      <button id="done-again" class="btn ghost">Join the line again</button>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

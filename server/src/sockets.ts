@@ -1,0 +1,245 @@
+import type { FastifyBaseLogger } from 'fastify';
+import type { Server, Socket } from 'socket.io';
+import {
+  AdminExtendSchema,
+  AdminKickSchema,
+  AdminPromoteSchema,
+  AdminRenameSchema,
+  AdminSetGameSchema,
+  AdminSettingsSchema,
+  HelloSchema,
+  InputSchema,
+  JoinSchema,
+  ScoresSchema,
+  type AdminSnapshot,
+  type ClientToServerEvents,
+  type Role,
+  type ServerInfo,
+  type ServerToClientEvents,
+} from '@kiosk/shared';
+import { config } from './config';
+import { ResultsDb } from './db';
+import { buildInfo, joinUrl } from './qr';
+import { GameSession } from './session';
+
+type IO = Server<ClientToServerEvents, ServerToClientEvents>;
+type S = Socket<ClientToServerEvents, ServerToClientEvents>;
+
+/** Socket handlers per role (plan §3.2). All game rules live in GameSession. */
+export function registerSockets(io: IO, log: FastifyBaseLogger) {
+  const db = new ResultsDb(config.DB_PATH);
+  log.info({ path: config.DB_PATH, rounds: db.roundCount() }, 'results database ready');
+
+  // Coalesce bursts of changes into one broadcast per event-loop turn
+  let pending = false;
+  const broadcast = () => {
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => {
+      pending = false;
+      io.emit('roster', session.roster());
+      io.emit('round', session.roundInfo());
+      io.to('admin').emit('snapshot', snapshot());
+    });
+  };
+
+  const session = new GameSession({
+    maxPlayers: config.MAX_PLAYERS,
+    settings: {
+      roundSeconds: config.ROUND_SECONDS,
+      lobbyCountdownSeconds: config.LOBBY_COUNTDOWN_SECONDS,
+      minPlayers: config.MIN_PLAYERS,
+      rotation: 'everyone',
+      teamMode: false,
+      autoLoop: true,
+    },
+    send: (socketId, event, ...args) => io.to(socketId).emit(event, ...args),
+    onChange: broadcast,
+    saveResults: (r) => db.saveRound(r),
+    onResults: (results) => {
+      io.emit('results', results);
+      log.info({ results }, 'round finished');
+    },
+  });
+  session.start();
+
+  let info: ServerInfo | null = null;
+  const refreshInfo = async () => {
+    info = await buildInfo(session.token);
+    io.to('display').to('admin').emit('info', info);
+  };
+  void refreshInfo();
+
+  const snapshot = (): AdminSnapshot => ({
+    roster: session.roster(),
+    queue: session.queueView(),
+    round: session.roundInfo(),
+    settings: session.settings,
+    lastResults: session.lastResults,
+    joinUrl: joinUrl(session.token),
+    connectedDevices: io.engine.clientsCount,
+    displayConnected: (io.sockets.adapter.rooms.get('display')?.size ?? 0) > 0,
+  });
+
+  io.on('connection', (socket: S) => {
+    let role: Role | null = null;
+    const is = (r: Role) => role === r;
+
+    socket.on('clock:ping', (ack) => {
+      if (typeof ack === 'function') ack(Date.now());
+    });
+
+    socket.on('hello', (raw) => {
+      const msg = HelloSchema.safeParse(raw);
+      if (!msg.success || role) return; // role is fixed for the socket's lifetime
+      role = msg.data.role;
+      void socket.join(role);
+      log.info({ id: socket.id, role }, 'client connected');
+      // Full state on every (re)connect (plan §3.3 resilience)
+      socket.emit('roster', session.roster());
+      socket.emit('round', session.roundInfo());
+      if (session.lastResults) socket.emit('results', session.lastResults);
+      if (role !== 'player' && info) socket.emit('info', info);
+      if (role === 'admin') socket.emit('snapshot', snapshot());
+      broadcast(); // device count / display status changed
+    });
+
+    // ---------- player ----------
+
+    socket.on('join', (raw) => {
+      if (!is('player')) return;
+      const msg = JoinSchema.safeParse(raw);
+      if (!msg.success) return void socket.emit('rejected', { reason: 'invalid' });
+      const r = session.join(msg.data.name, socket.id, msg.data.token, msg.data.sessionId);
+      log.info({ name: msg.data.name, result: r.kind }, 'join');
+    });
+
+    socket.on('ready', () => is('player') && session.setReady(socket.id, true));
+    socket.on('playAgain', () => is('player') && session.setReady(socket.id, true));
+    socket.on('unready', () => is('player') && session.setReady(socket.id, false));
+    socket.on('leave', () => is('player') && session.leave(socket.id));
+    socket.on(
+      'rtt',
+      (ms) => is('player') && typeof ms === 'number' && session.setPing(socket.id, ms),
+    );
+
+    socket.on('input', (raw) => {
+      // Inputs only count while the round is running (dropped while paused, plan §5.2)
+      if (session.state !== 'PLAYING') return;
+      const p = session.findPlayer((x) => x.socketId === socket.id);
+      if (!p) return;
+      const msg = InputSchema.safeParse(raw);
+      if (!msg.success) return;
+      p.lastSeen = Date.now();
+      const out = { ...msg.data, playerId: p.playerId };
+      // Axis updates are superseded by the next one, so they may be dropped under load.
+      // Button presses must arrive.
+      if (out.type === 'axis') io.to('display').volatile.emit('input', out);
+      else io.to('display').emit('input', out);
+    });
+
+    // ---------- display ----------
+
+    socket.on('scores', (raw) => {
+      if (!is('display')) return;
+      const msg = ScoresSchema.safeParse(raw);
+      if (msg.success) session.submitScores(msg.data);
+    });
+
+    socket.on('result', (raw) => {
+      if (!is('display')) return;
+      const msg = ScoresSchema.safeParse(raw);
+      if (msg.success) session.submitResult(msg.data);
+    });
+
+    // ---------- admin (PIN auth arrives in M5) ----------
+
+    const admin = <T>(
+      schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } },
+      fn: (data: T) => unknown,
+    ) => {
+      return (raw: unknown) => {
+        if (!is('admin')) return;
+        const msg = schema.safeParse(raw);
+        if (msg.success) fn(msg.data);
+      };
+    };
+    const adminNoArgs = (fn: () => unknown) => () => {
+      if (is('admin')) fn();
+    };
+
+    socket.on(
+      'admin:setGame',
+      admin(AdminSetGameSchema, (m) => session.setGame(m.gameId)),
+    );
+    socket.on(
+      'admin:start',
+      adminNoArgs(() => session.adminStart()),
+    );
+    socket.on(
+      'admin:pause',
+      adminNoArgs(() => session.pause()),
+    );
+    socket.on(
+      'admin:resume',
+      adminNoArgs(() => session.resume()),
+    );
+    socket.on(
+      'admin:extend',
+      admin(AdminExtendSchema, (m) => session.extend(m.secs)),
+    );
+    socket.on(
+      'admin:end',
+      adminNoArgs(() => session.end()),
+    );
+    socket.on(
+      'admin:kick',
+      admin(AdminKickSchema, (m) => session.kick(m.id)),
+    );
+    socket.on(
+      'admin:rename',
+      admin(AdminRenameSchema, (m) => session.rename(m.id, m.name)),
+    );
+    socket.on(
+      'admin:promote',
+      admin(AdminPromoteSchema, (m) => session.promote(m.queueId, m.slot)),
+    );
+    socket.on(
+      'admin:settings',
+      admin(AdminSettingsSchema, (m) => session.updateSettings(m)),
+    );
+    socket.on(
+      'admin:rotateToken',
+      adminNoArgs(() => {
+        session.rotateToken();
+        void refreshInfo();
+      }),
+    );
+    // CPU players are an optional extra (plan §3.7), not built yet
+    socket.on(
+      'admin:addCpu',
+      adminNoArgs(() => log.warn('CPU players are not implemented yet')),
+    );
+    socket.on(
+      'admin:removeCpu',
+      adminNoArgs(() => {}),
+    );
+    socket.on(
+      'admin:resetLeaderboard',
+      adminNoArgs(() => {
+        db.reset();
+        if (session.lastResults) session.lastResults.leaderboard = [];
+        log.info('leaderboard reset');
+        broadcast();
+      }),
+    );
+
+    socket.on('disconnect', (reason) => {
+      if (role === 'player') session.disconnect(socket.id);
+      log.info({ id: socket.id, role, reason }, 'client disconnected');
+      broadcast();
+    });
+  });
+
+  return { session, db };
+}

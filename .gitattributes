@@ -1,0 +1,22 @@
+# Keep LF line endings in the repo and in every checkout, including Windows
+# (Git for Windows otherwise converts to CRLF and Prettier/ESLint flag every file).
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF so PowerShell / cmd are happy
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.db binary

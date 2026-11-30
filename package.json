@@ -1,0 +1,32 @@
+{
+  "name": "kiosk-game",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./server\" --filter \"./apps/*\" dev",
+    "build": "pnpm --filter \"./apps/*\" build && pnpm --filter ./server build",
+    "start": "pnpm --filter ./server start",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "bots": "tsx scripts/bots.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@kiosk/shared": "workspace:*",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.1",
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
