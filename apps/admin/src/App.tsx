@@ -340,6 +340,15 @@ function SettingsPanel({ settings }: { settings: Settings }) {
           />
         </label>
         <label className="flex items-center justify-between gap-3 text-sm">
+          <span className="text-slate-300">Cycle games (next game after every round)</span>
+          <input
+            type="checkbox"
+            checked={settings.cycleGames}
+            onChange={(e) => set({ cycleGames: e.target.checked })}
+            className="h-5 w-5 accent-emerald-500"
+          />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-sm">
           <span className="text-slate-300">
             2v2 teams (P1+P2 vs P3+P4, team games with 3–4 players)
           </span>

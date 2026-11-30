@@ -69,6 +69,20 @@ h1 {
   font-size: 1.1rem;
 }
 
+/* One-line rules for the next game, under its name */
+.howto {
+  margin: 0;
+  max-width: 22rem;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.howto:empty {
+  display: none;
+}
+
 form {
   display: flex;
   flex-direction: column;

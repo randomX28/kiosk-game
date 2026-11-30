@@ -27,6 +27,8 @@ export class GameScene extends Phaser.Scene {
   private timer!: Phaser.GameObjects.Text;
   private corners = new Map<SlotId, Phaser.GameObjects.Text>();
   private countdown!: Phaser.GameObjects.Text;
+  /** The game's one-line rules, shown under the 3-2-1 */
+  private countdownHint!: Phaser.GameObjects.Text;
   /** 2v2 rounds: "● ■  12 – 9  ▲ ★" under the timer */
   private teamBar!: Phaser.GameObjects.Container;
   private teamScore!: Phaser.GameObjects.Text;
@@ -94,6 +96,17 @@ export class GameScene extends Phaser.Scene {
       .text(W / 2, H / 2, '', { ...text(360), stroke: '#000', strokeThickness: 20 })
       .setOrigin(0.5)
       .setDepth(30);
+    this.countdownHint = this.add
+      .text(W / 2, H / 2 + 250, getGame(round?.gameId ?? '')?.howTo ?? '', {
+        ...text(50),
+        stroke: '#000',
+        strokeThickness: 10,
+        align: 'center',
+        wordWrap: { width: W - 140 },
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(30)
+      .setVisible(false);
 
     const shade = this.add.rectangle(0, 0, W, H, 0x000000, 0.6).setOrigin(0);
     const label = this.add.text(W / 2, H / 2, 'PAUSED', text(160)).setOrigin(0.5);
@@ -161,10 +174,12 @@ export class GameScene extends Phaser.Scene {
     if (r.state === 'COUNTDOWN') {
       const s = Math.ceil(msLeft(r.endsAt) / 1000);
       this.countdown.setText(s > 0 ? String(s) : 'GO!').setVisible(true);
+      this.countdownHint.setVisible(true);
       this.timer.setText(fmtClock(r.remaining ?? 0));
     } else {
       // Flash "GO!" for a moment after the countdown
       this.countdown.setVisible(false);
+      this.countdownHint.setVisible(false);
       const left = r.state === 'PAUSED' ? (r.remaining ?? 0) : msLeft(r.endsAt);
       this.timer
         .setText(fmtClock(left))

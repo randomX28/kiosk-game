@@ -3,6 +3,7 @@ import {
   SLOTS,
   getGame,
   measureClock,
+  teamOf,
   type ClientToServerEvents,
   type Joined,
   type RosterEntry,
@@ -90,6 +91,7 @@ const el = {
   queuePos: $('queue-pos'),
   readyBtn: $<HTMLButtonElement>('ready-btn'),
   lobbyGame: $('lobby-game'),
+  lobbyHowTo: $('lobby-howto'),
   lobbyStatus: $('lobby-status'),
   padTime: $('pad-time'),
   padPing: $('pad-ping'),
@@ -174,7 +176,18 @@ function render() {
       const ready = myEntry()?.status === 'ready';
       el.readyBtn.classList.toggle('on', ready);
       el.readyBtn.textContent = ready ? 'READY ✓' : 'READY';
-      el.lobbyGame.textContent = `Next game: ${getGame(st.round?.gameId ?? '')?.name ?? ''}`;
+      {
+        const game = getGame(st.round?.gameId ?? '');
+        el.lobbyGame.textContent = `Next game: ${game?.name ?? ''}`;
+        const me = st.me?.slot;
+        const mates = st.roster
+          .filter((r) => me && r.slot !== me && teamOf(r.slot) === teamOf(me))
+          .map((r) => r.name);
+        el.lobbyHowTo.textContent =
+          st.round?.teams && me
+            ? `Team round: you${mates.length ? ` + ${mates.join(' + ')}` : ''} vs the others. ${game?.howTo ?? ''}`
+            : (game?.howTo ?? '');
+      }
       break;
     }
     case 'done':

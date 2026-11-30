@@ -9,6 +9,7 @@ const SETTINGS: Settings = {
   rotation: 'everyone',
   teamMode: false,
   autoLoop: true,
+  cycleGames: false,
 };
 const T = 'tok';
 
@@ -348,6 +349,37 @@ describe('GameSession', () => {
       expect(play(false, ['a', 'b', 'c']).s.roundInfo().teams).toBe(false);
       expect(play(true, ['a', 'b']).s.roundInfo().teams).toBe(false);
       expect(play(true, ['a', 'b', 'c', 'd'], 'tower-race').s.roundInfo().teams).toBe(false);
+    });
+  });
+
+  describe('cycle games', () => {
+    it('moves to the next game after each round, skipping the warm-up', () => {
+      const { s } = setup({ cycleGames: true, autoLoop: false, minPlayers: 1 });
+      s.setGame('coin-rush'); // last in the list: wraps around
+      s.join('a', 'a', T);
+      const playRound = () => {
+        s.adminStart();
+        advance(COUNTDOWN_MS + 300);
+        s.end();
+        advance(RESULT_WAIT_MS + RESULTS_MS + 500);
+      };
+      playRound();
+      expect(s.roundInfo()).toMatchObject({ state: 'LOBBY', gameId: 'sumo-bumpers' });
+      playRound();
+      expect(s.roundInfo().gameId).toBe('paint-arena');
+      s.dispose();
+    });
+
+    it('stays on the same game when off', () => {
+      const { s } = setup({ autoLoop: false, minPlayers: 1 });
+      s.setGame('tank-battle');
+      s.join('a', 'a', T);
+      s.adminStart();
+      advance(COUNTDOWN_MS + 300);
+      s.end();
+      advance(RESULT_WAIT_MS + RESULTS_MS + 500);
+      expect(s.roundInfo()).toMatchObject({ state: 'LOBBY', gameId: 'tank-battle' });
+      s.dispose();
     });
   });
 });

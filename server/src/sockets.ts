@@ -52,6 +52,7 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
       rotation: 'everyone',
       teamMode: false,
       autoLoop: true,
+      cycleGames: false,
     },
     send: (socketId, event, ...args) => io.to(socketId).emit(event, ...args),
     onChange: broadcast,

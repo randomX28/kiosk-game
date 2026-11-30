@@ -57,6 +57,8 @@ export const SettingsSchema = z.object({
   teamMode: z.boolean(),
   /** On: rounds start by themselves once enough players are Ready. Off: admin presses Start. */
   autoLoop: z.boolean(),
+  /** After each round, switch to the next game in the list (warm-up skipped) */
+  cycleGames: z.boolean(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export const AdminSettingsSchema = SettingsSchema.partial();

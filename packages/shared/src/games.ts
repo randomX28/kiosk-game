@@ -112,6 +112,13 @@ export type GameId = (typeof GAMES)[number]['id'];
 export const GAME_IDS = GAMES.map((g) => g.id) as [GameId, ...GameId[]];
 export const DEFAULT_GAME: GameId = 'sumo-bumpers';
 
+/** The game after `id` in the list, for "cycle games" (only playable ones, no warm-up). */
+export function nextGame(id: string): GameId {
+  const list = GAMES.filter((g) => g.available && g.id !== 'warm-up');
+  const i = list.findIndex((g) => g.id === id);
+  return list[(i + 1) % list.length]!.id;
+}
+
 export function getGame(id: string): GameInfo | undefined {
   return GAMES.find((g) => g.id === id);
 }

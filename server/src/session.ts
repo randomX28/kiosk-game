@@ -5,6 +5,7 @@ import {
   SLOTS,
   canTransition,
   getGame,
+  nextGame,
   teamOf,
   teamTotals,
   teamsPlayable,
@@ -484,6 +485,7 @@ export class GameSession {
     }
     this.endsAt = null;
     this.roundTeams = false;
+    if (this.settings.cycleGames) this.gameId = nextGame(this.gameId);
     this.transition('LOBBY');
     this.fillFromQueue();
     this.evaluateLobby();
