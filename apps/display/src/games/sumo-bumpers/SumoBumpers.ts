@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SLOTS, type Input, type RosterEntry } from '@kiosk/shared';
 import type { GameModule } from '../GameModule';
-import { makeTag, placeTag, popText } from '../common';
+import { makeTag, placeTag, popText, sameTeam } from '../common';
 import { text, type Arena } from '../../layout';
 import { PLAYER_SIZE, createPlayerTextures, shapeKey } from '../../textures';
 import {
@@ -177,7 +177,9 @@ export class SumoBumpers implements GameModule {
       this.clock,
       (id) => this.bumpers.get(id)?.phase === 'alive',
     );
-    const attacker = creditId ? this.bumpers.get(creditId) : undefined;
+    const bumper = creditId ? this.bumpers.get(creditId) : undefined;
+    // 2v2: pushing your own teammate off scores nothing
+    const attacker = bumper && !sameTeam(bumper.entry.slot, b.entry.slot) ? bumper : undefined;
     // Whoever this player bumped can no longer be KO'd "by" them: they're gone
     for (const o of this.bumpers.values()) if (o.lastHit?.by === b.entry.playerId) o.lastHit = null;
     b.lastHit = null;

@@ -283,3 +283,90 @@ input {
   font-weight: 800;
   z-index: 10;
 }
+
+/* ---------- oneButton / dpad / choice4 layouts ---------- */
+
+.big-btn,
+.dpad-btn,
+.choice-btn {
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 60ms;
+}
+
+.big-btn {
+  position: absolute;
+  inset: 16% 6% 6%;
+  border-radius: 32px;
+  font-size: 3.2rem;
+  letter-spacing: 0.08em;
+  color: var(--player);
+  background: var(--on-player);
+  box-shadow: 0 10px 0 rgb(0 0 0 / 0.3);
+}
+
+.big-btn.pressed,
+.dpad-btn.pressed,
+.choice-btn.pressed {
+  transform: translateY(5px) scale(0.97);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.3);
+}
+
+.dpad {
+  position: absolute;
+  inset: 14% 4% 4%;
+  display: grid;
+  grid-template:
+    '. up .' 1fr
+    'left . right' 1fr
+    '. down .' 1fr / 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.dpad-btn {
+  border-radius: 24px;
+  font-size: 3rem;
+  color: var(--player);
+  background: var(--on-player);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.3);
+}
+
+.dpad-up {
+  grid-area: up;
+}
+.dpad-down {
+  grid-area: down;
+}
+.dpad-left {
+  grid-area: left;
+}
+.dpad-right {
+  grid-area: right;
+}
+
+.choices {
+  position: absolute;
+  inset: 14% 4% 4%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.choice-btn {
+  border-radius: 24px;
+  font-size: 4rem;
+  color: #fff;
+  background: var(--c);
+  /* White rim so the button matching your own player colour still stands out */
+  border: 5px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.3);
+  outline: 0 solid #0b0d17;
+}
+
+.choice-btn.chosen {
+  outline-width: 8px;
+}

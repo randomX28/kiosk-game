@@ -38,7 +38,10 @@ export class ResultsDb {
   }
 
   /** Save one finished round and return the game's updated leaderboard. */
-  saveRound(r: Omit<RoundResults, 'leaderboard'>, endedAt = Date.now()): LeaderboardEntry[] {
+  saveRound(
+    r: Pick<RoundResults, 'gameId' | 'ranking' | 'partial'>,
+    endedAt = Date.now(),
+  ): LeaderboardEntry[] {
     const insertRound = this.db.prepare(
       'INSERT INTO rounds (game_id, ended_at, partial) VALUES (?, ?, ?)',
     );

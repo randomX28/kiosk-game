@@ -106,7 +106,14 @@ function RoundPanel({ snap }: { snap: AdminSnapshot }) {
           <div className="text-6xl font-bold tabular-nums">
             {left === null ? '—' : fmtClock(left)}
           </div>
-          <div className="mt-1 text-sm text-slate-400">{getGame(r.gameId)?.name}</div>
+          <div className="mt-1 text-sm text-slate-400">
+            {getGame(r.gameId)?.name}
+            {r.teams && (
+              <span className="ml-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                2v2
+              </span>
+            )}
+          </div>
         </div>
         <label className="text-sm text-slate-400">
           Game
@@ -329,6 +336,17 @@ function SettingsPanel({ settings }: { settings: Settings }) {
             type="checkbox"
             checked={settings.autoLoop}
             onChange={(e) => set({ autoLoop: e.target.checked })}
+            className="h-5 w-5 accent-emerald-500"
+          />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span className="text-slate-300">
+            2v2 teams (P1+P2 vs P3+P4, team games with 3–4 players)
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.teamMode}
+            onChange={(e) => set({ teamMode: e.target.checked })}
             className="h-5 w-5 accent-emerald-500"
           />
         </label>

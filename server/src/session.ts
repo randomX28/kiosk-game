@@ -5,6 +5,9 @@ import {
   SLOTS,
   canTransition,
   getGame,
+  teamOf,
+  teamTotals,
+  teamsPlayable,
   type GameId,
   type Joined,
   type LeaderboardEntry,
@@ -105,6 +108,8 @@ export class GameSession {
   private grace = new Map<string, ReturnType<typeof setTimeout>>();
   private ticker: ReturnType<typeof setInterval> | null = null;
   private lastScores: Scores = {};
+  /** 2v2 for the current round (decided when the countdown starts) */
+  private roundTeams = false;
   /** While in RESULTS: when to stop waiting for the display's final scores */
   private resultDeadline: number | null = null;
   private readonly graceMs: number;
@@ -407,7 +412,17 @@ export class GameSession {
     this.endsAt ??= Date.now() + this.settings.lobbyCountdownSeconds * 1000;
   }
 
+  /** Would a round starting now be 2v2? */
+  private teamsNow(): boolean {
+    return (
+      this.settings.teamMode &&
+      Boolean(getGame(this.gameId)?.teams) &&
+      teamsPlayable(this.players().map((p) => p.slot))
+    );
+  }
+
   private enterCountdown() {
+    this.roundTeams = this.teamsNow();
     for (const p of this.players()) p.score = 0;
     this.lastScores = {};
     this.lastResults = null;
@@ -432,7 +447,7 @@ export class GameSession {
     this.resultDeadline = null;
     this.applyScores(scores);
     const ranking = this.ranking();
-    const base = { gameId: this.gameId, ranking, partial };
+    const base = { gameId: this.gameId, ranking, partial, teams: this.roundTeams };
     let leaderboard: LeaderboardEntry[] = [];
     try {
       leaderboard = this.opts.saveResults?.(base) ?? [];
@@ -468,6 +483,7 @@ export class GameSession {
       p.score = 0;
     }
     this.endsAt = null;
+    this.roundTeams = false;
     this.transition('LOBBY');
     this.fillFromQueue();
     this.evaluateLobby();
@@ -576,10 +592,20 @@ export class GameSession {
     }
   }
 
-  /** Highest score first; equal scores share a rank (1, 2, 2, 4). */
+  /**
+   * Highest score first; equal scores share a rank (1, 2, 2, 4).
+   * In a 2v2 round every player is ranked by their team's total.
+   */
   ranking(): RankEntry[] {
+    const teams = this.roundTeams && this.state !== 'LOBBY';
+    const totals = teamTotals(this.players());
     const sorted = this.players()
-      .map((p) => ({ playerId: p.playerId, name: p.name, slot: p.slot, score: p.score }))
+      .map((p) => ({
+        playerId: p.playerId,
+        name: p.name,
+        slot: p.slot,
+        score: teams ? totals[teamOf(p.slot)] : p.score,
+      }))
       .sort((a, b) => b.score - a.score || a.slot.localeCompare(b.slot));
     return sorted.map((e, i) => ({
       ...e,
@@ -666,6 +692,7 @@ export class GameSession {
       queueLength: this.queue.length,
       minPlayers: this.settings.minPlayers,
       autoLoop: this.settings.autoLoop,
+      teams: this.state === 'LOBBY' ? this.teamsNow() : this.roundTeams,
     };
   }
 }

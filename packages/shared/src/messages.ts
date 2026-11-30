@@ -105,6 +105,8 @@ export interface RoundResults {
   ranking: RankEntry[];
   /** True when the display didn't send final scores in time and the last live scores were used */
   partial: boolean;
+  /** 2v2 round: every score is that player's team total */
+  teams: boolean;
   /** All-time best single-round scores for this game, after this round was saved */
   leaderboard: LeaderboardEntry[];
 }
@@ -141,6 +143,11 @@ export interface RoundInfo {
   minPlayers: number;
   /** Off: the host starts rounds from the admin page */
   autoLoop: boolean;
+  /**
+   * 2v2 this round: team mode is on, the game supports it and both sides have
+   * players. In the lobby: whether the next round will be a team round.
+   */
+  teams: boolean;
 }
 
 export interface YouInfo {

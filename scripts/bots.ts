@@ -6,12 +6,18 @@
  *   pnpm bots 4 http://192.168.12.1:8080
  *
  * Each bot joins with the current token, taps Ready, steers in a random
- * direction that changes every 0.5–2 s (axis input at 25 Hz), and after being
+ * direction that changes every 0.5–2 s (axis input at 25 Hz), presses the
+ * game's buttons now and then (jump, turn, answer, fire), and after being
  * rotated out ("done") rejoins the queue a few seconds later, so rounds keep
  * looping on their own. Ctrl+C to stop.
  */
 import { io, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, ServerToClientEvents } from '@kiosk/shared';
+import {
+  getGame,
+  type ClientToServerEvents,
+  type ControllerLayout,
+  type ServerToClientEvents,
+} from '@kiosk/shared';
 
 const count = Number(process.argv[2] ?? 4);
 const url = process.argv[3] ?? 'http://localhost:8080';
@@ -31,12 +37,32 @@ function startBot(i: number) {
   let steer: ReturnType<typeof setInterval> | undefined;
   let send: ReturnType<typeof setInterval> | undefined;
   let axis = { x: 0, y: 0 };
+  let layout: ControllerLayout = 'joystick';
+  let press: ReturnType<typeof setTimeout> | undefined;
+
+  /** Random button presses for the current layout, like a (not very good) player. */
+  const BUTTONS: Partial<Record<ControllerLayout, { ids: string[]; every: [number, number] }>> = {
+    oneButton: { ids: ['a'], every: [250, 900] },
+    dpad: { ids: ['up', 'down', 'left', 'right'], every: [300, 1400] },
+    choice4: { ids: ['a', 'b', 'c', 'd'], every: [1200, 5000] },
+    joystickFire: { ids: ['fire'], every: [400, 1300] },
+  };
+  const pressLoop = () => {
+    const b = BUTTONS[layout];
+    const [lo, hi] = b?.every ?? [1000, 1000];
+    press = setTimeout(pressLoop, lo + Math.random() * (hi - lo));
+    if (!b) return;
+    const id = b.ids[Math.floor(Math.random() * b.ids.length)]!;
+    socket.emit('input', { type: 'btn', id, down: true });
+    setTimeout(() => socket.emit('input', { type: 'btn', id, down: false }), 80);
+  };
 
   const join = async () => socket.emit('join', { token: await getToken(), name, sessionId });
 
   const stopMoving = () => {
     clearInterval(steer);
     clearInterval(send);
+    clearTimeout(press);
   };
   const startMoving = () => {
     stopMoving();
@@ -48,6 +74,7 @@ function startBot(i: number) {
     pick();
     steer = setInterval(pick, 500 + Math.random() * 1500);
     send = setInterval(() => socket.emit('input', { type: 'axis', ...axis }), 40);
+    pressLoop();
   };
 
   socket.on('connect', () => {
@@ -74,6 +101,7 @@ function startBot(i: number) {
 
   // Tap Ready whenever we're in a slot and the lobby is open (like a real player would)
   socket.on('round', (r) => {
+    layout = getGame(r.gameId)?.controller ?? 'joystick';
     if (r.state === 'LOBBY' && sessionId)
       setTimeout(() => socket.emit('ready'), 500 + Math.random() * 2000);
   });

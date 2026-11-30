@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { teamOf, type SlotId } from '@kiosk/shared';
+import { store } from '../net';
 import { text } from '../layout';
 import { PLAYER_SIZE } from '../textures';
 
@@ -44,3 +46,11 @@ export function popText(
     onComplete: () => t.destroy(),
   });
 }
+
+/** True in a 2v2 round when both slots are on the same team (no friendly fire, shared paint). */
+export function sameTeam(a: SlotId, b: SlotId): boolean {
+  return Boolean(store.round?.teams) && teamOf(a) === teamOf(b);
+}
+
+/** Is this round 2v2? */
+export const teamRound = () => Boolean(store.round?.teams);

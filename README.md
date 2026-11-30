@@ -131,6 +131,25 @@ The first `pnpm install` downloads a ready-made SQLite module (`better-sqlite3`)
 
 Then run `pnpm install` again.
 
+## The games
+
+Each round lasts 60 s (changeable on the admin page). Pick the next game on the admin page while the lobby is open.
+
+| Game | Phone controls | How to win |
+|---|---|---|
+| Sumo Bumpers | Joystick | Push others off the shrinking platform. 1 point per knockout. |
+| Paint Arena | Joystick | Paint the floor in your colour. Grab the paint buckets for a big splash. Most floor wins. |
+| Tower Race | One big JUMP button | Your shape walks back and forth; tap to jump through the gap above. Missing it stuns you. Highest floor wins. |
+| Quiz Battle | A / B / C / D | Answer the question on the big screen. Right answers score 50–100, more for answering fast. |
+| Air Hockey | Joystick | Top team vs bottom team. Each goal gives the scoring team a point. |
+| Light Cycles | Arrow pad | Don't hit any wall or trail. Short heats: +1 for every rider you outlive, +1 for the last one riding. |
+| Tank Battle | Joystick + FIRE | Bullets bounce once off walls. 1 point per hit. |
+| Coin Rush | Joystick | Grab coins (the big ones are worth 5). Bombs blast you away and knock your coins loose. |
+
+**2v2 team mode** (admin page → Settings): with 3–4 players, P1 + P2 (top) play against P3 + P4 (bottom) in Sumo, Paint, Quiz, Air Hockey and Tanks. Scores are team totals, and teammates can't hurt each other.
+
+Quiz questions live in `apps/display/src/games/quiz-battle/questions.ts`. Add your own (the first answer is the right one), then `pnpm build`.
+
 ## Configuration (`.env`)
 
 Copy `.env.example` to `.env` and edit it. `.env` is not committed, so your Wi-Fi password stays private.
@@ -191,7 +210,7 @@ For an event, also turn off sleep and screen blanking, set "closing the lid" to 
 |---|---|
 | `pnpm dev` | Server plus all three pages, with live reload: display `localhost:5173/display/`, phone `<laptop-ip>:5174/play/`, admin `localhost:5175/admin/` |
 | `pnpm build` then `pnpm start` | Production build, served on one port (8080) |
-| `pnpm bots 6` | 6 fake players (4 play, 2 queue), for testing without phones. Add a URL to target another server: `pnpm bots 4 http://192.168.137.1:8080` |
+| `pnpm bots 6` | 6 fake players (4 play, 2 queue), for testing without phones. They also press each game's buttons. Add a URL to target another server: `pnpm bots 4 http://192.168.137.1:8080` |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm typecheck`, `pnpm lint`, `pnpm format` | TypeScript, ESLint, Prettier |
 

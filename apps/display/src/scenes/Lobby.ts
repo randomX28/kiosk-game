@@ -18,6 +18,7 @@ interface Card {
 export class LobbyScene extends Phaser.Scene {
   private cards = new Map<SlotId, Card>();
   private gameName!: Phaser.GameObjects.Text;
+  private howTo!: Phaser.GameObjects.Text;
   private statusLine!: Phaser.GameObjects.Text;
   private queueLine!: Phaser.GameObjects.Text;
   private joinQr!: Phaser.GameObjects.Image;
@@ -35,7 +36,8 @@ export class LobbyScene extends Phaser.Scene {
     this.cards.clear();
 
     this.add.text(W / 2, 100, 'GAME ZONE', text(110)).setOrigin(0.5);
-    this.gameName = this.add.text(W / 2, 200, '', text(52, '#ffd54f')).setOrigin(0.5);
+    this.gameName = this.add.text(W / 2, 195, '', text(52, '#ffd54f')).setOrigin(0.5);
+    this.howTo = this.add.text(W / 2, 252, '', text(30, '#c5cae9', false)).setOrigin(0.5);
 
     // Step 1: Wi-Fi, step 2: join
     const qy = 300;
@@ -125,7 +127,12 @@ export class LobbyScene extends Phaser.Scene {
   private renderRound() {
     const r = store.round;
     if (!r) return;
-    this.gameName.setText(`Next game: ${getGame(r.gameId)?.name ?? r.gameId}`);
+    const game = getGame(r.gameId);
+    this.gameName.setText(`Next game: ${game?.name ?? r.gameId}`);
+    // 2v2 next round: the top row of cards plays the bottom row
+    this.howTo
+      .setText(r.teams ? 'TEAM ROUND: top two vs bottom two' : (game?.howTo ?? ''))
+      .setColor(r.teams ? '#ffd54f' : '#c5cae9');
     this.queueLine.setText(
       r.queueLength === 0
         ? ''

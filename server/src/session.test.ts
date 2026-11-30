@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Settings } from '@kiosk/shared';
+import type { GameId, Settings } from '@kiosk/shared';
 import { COUNTDOWN_MS, GameSession, RESULTS_MS, RESULT_WAIT_MS } from './session';
 
 const SETTINGS: Settings = {
@@ -301,12 +301,53 @@ describe('GameSession', () => {
 
     it('only switches to playable games, and only in the lobby', () => {
       const { s } = setup({ minPlayers: 1 });
-      expect(s.setGame('paint-arena')).toBe(false); // not built yet
-      expect(s.setGame('warm-up')).toBe(true);
+      expect(s.setGame('no-such-game' as 'warm-up')).toBe(false);
+      expect(s.setGame('paint-arena')).toBe(true);
       s.join('a', 'a', T);
       s.adminStart();
       expect(s.setGame('warm-up')).toBe(false);
       s.dispose();
+    });
+  });
+
+  describe('2v2 team mode', () => {
+    const play = (teamMode: boolean, names: string[], game: GameId = 'sumo-bumpers') => {
+      const { s, results } = setup({ teamMode, autoLoop: false });
+      s.setGame(game);
+      const ids = names.map((n) => {
+        const j = s.join(n, n, T);
+        return j.kind === 'joined' ? j.player.playerId : '';
+      });
+      const lobbyTeams = s.roundInfo().teams;
+      s.adminStart();
+      advance(COUNTDOWN_MS + 300);
+      return { s, results, ids, lobbyTeams };
+    };
+
+    it('ranks everyone by team total: P1+P2 against P3+P4', () => {
+      const { s, results, ids, lobbyTeams } = play(true, ['a', 'b', 'c']);
+      expect(lobbyTeams).toBe(true);
+      expect(s.roundInfo().teams).toBe(true);
+      s.end();
+      // Team A (a + b) = 4, team B (c) = 5
+      s.submitResult({ [ids[0]!]: 3, [ids[1]!]: 1, [ids[2]!]: 5 });
+      const r = results.at(-1) as {
+        teams: boolean;
+        ranking: { name: string; score: number; rank: number }[];
+      };
+      expect(r.teams).toBe(true);
+      expect(r.ranking.map((x) => [x.name, x.score, x.rank])).toEqual([
+        ['c', 5, 1],
+        ['a', 4, 2],
+        ['b', 4, 2],
+      ]);
+      s.dispose();
+    });
+
+    it('stays solo when the setting is off, for 1 v 1, or for a game without teams', () => {
+      expect(play(false, ['a', 'b', 'c']).s.roundInfo().teams).toBe(false);
+      expect(play(true, ['a', 'b']).s.roundInfo().teams).toBe(false);
+      expect(play(true, ['a', 'b', 'c', 'd'], 'tower-race').s.roundInfo().teams).toBe(false);
     });
   });
 });

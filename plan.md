@@ -338,7 +338,9 @@ sudo ufw allow in on <ap-interface> to any port 8080 proto tcp
 | Tank battle | joystick + fire | yes | Respawning arena shooter, most hits wins |
 | Coin rush | joystick | no | Grab coins, avoid bombs that knock your coins loose |
 
-**Starter set:** Sumo bumpers, Paint arena, Tower race, Quiz battle.
+**Starter set:** Sumo bumpers, Paint arena, Tower race, Quiz battle. All eight are now built.
+
+**2v2 team mode** (admin setting): P1 + P2 (top corners) vs P3 + P4 (bottom corners), for games marked 2v2 when one side has two players. Everyone's score is their team's total; no friendly fire.
 
 **Design notes for 2–4 players:**
 - Use large sprites and a camera fixed on the whole arena (no scrolling, except Tower race lanes).
@@ -352,8 +354,8 @@ sudo ufw allow in on <ap-interface> to any port 8080 proto tcp
 - [x] **M0: Setup.** Pop!_OS host check (`iw list` AP support, hotspot up at `192.168.12.1`, phone can open a test page); pnpm monorepo, shared types, Fastify + Socket.IO, Vite apps building into `server/public`
 - [x] **M1: Vertical slice.** Full-screen arena where **4 real phones** move coloured shapes with joysticks. Measure latency over the hotspot (target < 100 ms)
 - [x] **M2: Lobby + rounds.** Join flow (name, slot P1–P4, Ready), queue, round state machine, `endsAt` timer, admin page (start / extend / end / kick), clock sync
-- [ ] **M3: First real game.** Sumo bumpers end to end: corner HUD, results screen, SQLite leaderboard, rotation, auto-loop
-- [ ] **M4: More games.** Paint arena, Tower race, Quiz battle on `GameModule`; admin game switch; 2v2 mode
+- [x] **M3: First real game.** Sumo bumpers end to end: corner HUD, results screen, SQLite leaderboard, rotation, auto-loop
+- [x] **M4: More games.** Paint arena, Tower race, Quiz battle on `GameModule`; admin game switch; 2v2 mode. Also built: Air hockey, Light cycles, Tank battle, Coin rush (all 8 games in §7)
 - [ ] **M5: Hardening.** Reconnect with kept score, name filter, admin auth, token rotation, systemd service, `start-kiosk.sh` + autostart
 - [ ] **M6: Soak test.** Bots looping rounds for 2 hours; then a real session with 4 players + a queue on the actual hotspot and screen
 

@@ -37,9 +37,21 @@ export class ResultsScene extends Phaser.Scene {
     const winners = res.ranking.filter((r) => r.rank === 1);
     const top = winners[0]!;
     const nobody = top.score <= 0;
-    const tie = winners.length > 1 && !nobody;
-    const banner = nobody ? 'NO WINNER THIS TIME!' : tie ? "IT'S A TIE!" : `${top.name} WINS!`;
-    const colour = nobody || tie ? '#ffffff' : SLOTS[top.slot].colour;
+    // Team games: every winner tied on top while someone else scored less = that team won
+    const teamWin =
+      (res.teams || Boolean(getGame(res.gameId)?.sharedTeamScore)) &&
+      winners.length > 1 &&
+      winners.length < res.ranking.length &&
+      !nobody;
+    const tie = winners.length > 1 && !nobody && !teamWin;
+    const banner = nobody
+      ? 'NO WINNER THIS TIME!'
+      : teamWin
+        ? `${winners.map((w) => w.name).join(' & ')} WIN!`
+        : tie
+          ? "IT'S A TIE!"
+          : `${top.name} WINS!`;
+    const colour = nobody || tie || teamWin ? '#ffffff' : SLOTS[top.slot].colour;
     // Winner's shape big; for a tie, every tied shape side by side
     const shown = nobody ? [] : winners;
     const gap = 200;
@@ -49,15 +61,16 @@ export class ResultsScene extends Phaser.Scene {
         this.add.image(x, 370, shapeKey(w.slot)).setScale(shown.length > 1 ? 1.1 : 1.6),
       );
     });
-    this.content.add(
-      this.add
-        .text(W / 2, nobody ? 400 : 550, banner, {
-          ...text(nobody ? 80 : 96, colour),
-          stroke: '#000',
-          strokeThickness: 10,
-        })
-        .setOrigin(0.5),
-    );
+    const title = this.add
+      .text(W / 2, nobody ? 400 : 550, banner, {
+        ...text(nobody ? 80 : 96, colour),
+        stroke: '#000',
+        strokeThickness: 10,
+      })
+      .setOrigin(0.5);
+    // Long names ("Alexandra & Christopher WIN!"): shrink to fit the screen
+    if (title.width > W - 60) title.setScale((W - 60) / title.width);
+    this.content.add(title);
 
     const MEDALS = ['🥇', '🥈', '🥉'];
     res.ranking.forEach((r, i) => {

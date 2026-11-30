@@ -3,6 +3,7 @@ import {
   SLOT_IDS,
   SLOTS,
   getGame,
+  teamTotals,
   type RelayedInput,
   type RosterEntry,
   type RoundInfo,
@@ -12,6 +13,7 @@ import type { GameModule } from '../games/GameModule';
 import { createModule } from '../games';
 import { ARENA, H, W, text } from '../layout';
 import { fmtClock, listen, msLeft, socket, store } from '../net';
+import { createPlayerTextures, shapeKey } from '../textures';
 
 const SCORE_SEND_MS = 1000;
 
@@ -25,6 +27,10 @@ export class GameScene extends Phaser.Scene {
   private timer!: Phaser.GameObjects.Text;
   private corners = new Map<SlotId, Phaser.GameObjects.Text>();
   private countdown!: Phaser.GameObjects.Text;
+  /** 2v2 rounds: "● ■  12 – 9  ▲ ★" under the timer */
+  private teamBar!: Phaser.GameObjects.Container;
+  private teamScore!: Phaser.GameObjects.Text;
+  private teamIcons: Phaser.GameObjects.Image[] = [];
   private pauseLayer!: Phaser.GameObjects.Container;
   private lastScoreSend = 0;
   private finished = false;
@@ -73,6 +79,16 @@ export class GameScene extends Phaser.Scene {
         .setDepth(20);
       this.corners.set(id, t);
     }
+
+    createPlayerTextures(this);
+    this.teamScore = this.add.text(0, 0, '', text(42)).setOrigin(0.5);
+    this.teamIcons = (['P1', 'P2', 'P3', 'P4'] as SlotId[]).map((slot) =>
+      this.add.image(0, 0, shapeKey(slot)).setScale(0.28),
+    );
+    this.teamBar = this.add
+      .container(W / 2, 233, [this.teamScore, ...this.teamIcons])
+      .setDepth(20)
+      .setVisible(false);
 
     this.countdown = this.add
       .text(W / 2, H / 2, '', { ...text(360), stroke: '#000', strokeThickness: 20 })
@@ -164,6 +180,21 @@ export class GameScene extends Phaser.Scene {
         ? `${p.name}${p.status === 'disconnected' ? ' (lost)' : ''}\n${scores[p.playerId] ?? 0}`
         : '';
       if (t.text !== label) t.setText(label);
+    }
+
+    // 2v2: team totals (the server ranks by these too)
+    this.teamBar.setVisible(Boolean(r.teams));
+    if (r.teams) {
+      const t = teamTotals(
+        [...this.players.values()].map((p) => ({ slot: p.slot, score: scores[p.playerId] ?? 0 })),
+      );
+      const label = `${t.A}  –  ${t.B}`;
+      if (this.teamScore.text !== label) {
+        this.teamScore.setText(label);
+        // Team A's shapes left of the score, team B's right of it
+        const edge = this.teamScore.width / 2 + 34;
+        [-edge - 44, -edge, edge, edge + 44].forEach((x, i) => this.teamIcons[i]!.setX(x));
+      }
     }
 
     // Live scores to the server about once a second
