@@ -183,6 +183,7 @@ function kick(id: string, name: string) {
 
 function PlayersPanel({ snap }: { snap: AdminSnapshot }) {
   const bySlot = new Map(snap.roster.map((p) => [p.slot, p]));
+  const lobby = snap.round.state === 'LOBBY';
   return (
     <Panel title="Players">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -203,7 +204,23 @@ function PlayersPanel({ snap }: { snap: AdminSnapshot }) {
                 <span className="truncate text-lg font-semibold">
                   {p ? p.name : <span className="text-slate-600">Open</span>}
                 </span>
+                {p?.cpu && (
+                  <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-xs font-bold text-sky-300">
+                    CPU
+                  </span>
+                )}
               </div>
+              {!p && (
+                <div className="mt-3">
+                  <Btn
+                    disabled={!lobby}
+                    onClick={() => socket.emit('admin:addCpu', { slot: id })}
+                    title="A computer player. Gives way when a real person joins."
+                  >
+                    Add CPU
+                  </Btn>
+                </div>
+              )}
               {p && (
                 <>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
@@ -219,19 +236,31 @@ function PlayersPanel({ snap }: { snap: AdminSnapshot }) {
                       {p.status}
                     </span>
                     <span>score {p.score}</span>
-                    <span
-                      className={
-                        p.ping === null ? '' : p.ping < 100 ? 'text-emerald-400' : 'text-amber-400'
-                      }
-                    >
-                      {p.ping === null ? 'ping —' : `ping ${p.ping} ms`}
-                    </span>
+                    {!p.cpu && (
+                      <span
+                        className={
+                          p.ping === null
+                            ? ''
+                            : p.ping < 100
+                              ? 'text-emerald-400'
+                              : 'text-amber-400'
+                        }
+                      >
+                        {p.ping === null ? 'ping —' : `ping ${p.ping} ms`}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-3 flex gap-2">
-                    <Btn onClick={() => rename(p.playerId, p.name)}>Rename</Btn>
-                    <Btn tone="danger" onClick={() => kick(p.playerId, p.name)}>
-                      Kick
-                    </Btn>
+                    {p.cpu ? (
+                      <Btn onClick={() => socket.emit('admin:removeCpu', { slot: id })}>Remove</Btn>
+                    ) : (
+                      <>
+                        <Btn onClick={() => rename(p.playerId, p.name)}>Rename</Btn>
+                        <Btn tone="danger" onClick={() => kick(p.playerId, p.name)}>
+                          Kick
+                        </Btn>
+                      </>
+                    )}
                   </div>
                 </>
               )}

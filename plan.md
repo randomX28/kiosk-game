@@ -369,7 +369,7 @@ sudo ufw allow in on <ap-interface> to any port 8080 proto tcp
 | Hotspot channel follows campus Wi-Fi | If the campus AP changes channel, the hotspot restarts. For events, prefer no-internet mode or a wired upstream |
 | Wi-Fi power saving causes lag spikes | `wifi.powersave = 2` in NetworkManager |
 | Players can't find themselves | Fixed slot colour + shape, corner HUD, phone background matches |
-| Only 1 person shows up | CPU opponent toggle in admin |
+| Only 1 person shows up | CPU players (admin → Add CPU); they give way to real players |
 | Long queue at a busy event | "Everyone rotates" rule; the lobby screen shows the queue length |
 | Phones drop no-internet Wi-Fi | Share the laptop's internet; on-screen instructions |
 | No HTTPS | Touch-only controls |

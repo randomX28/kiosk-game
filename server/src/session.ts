@@ -179,8 +179,10 @@ export class GameSession {
       return { kind: 'rejected', reason: 'token' };
     }
 
-    // Free slot during the lobby (and nobody already waiting ahead) → straight in
-    const free = this.freeSlot();
+    // Free slot during the lobby (and nobody already waiting ahead) → straight in.
+    // A CPU player makes room for a real person.
+    let free = this.freeSlot();
+    if (!free && this.state === 'LOBBY' && this.queue.length === 0) free = this.bumpCpu();
     if (this.state === 'LOBBY' && free && this.queue.length === 0) {
       const p = this.addPlayer(free, name, socketId, randomUUID());
       this.opts.send(socketId, 'joined', this.joinedMsg(p));
@@ -313,6 +315,40 @@ export class GameSession {
     if (this.state !== 'PLAYING' && this.state !== 'PAUSED') return false;
     this.enterResults();
     return true;
+  }
+
+  // ---------- CPU players (plan §9: when only one person shows up) ----------
+
+  /** Lobby only: put a computer player in a free slot (or `slot`). CPUs are always Ready. */
+  addCpu(slot?: SlotId): Player | null {
+    if (this.state !== 'LOBBY') return null;
+    const wanted = slot && this.activeSlots().includes(slot) && !this.slots.has(slot);
+    const s = wanted ? slot : this.freeSlot();
+    if (!s) return null;
+    const p = this.addPlayer(s, `CPU ${s.slice(1)}`, null, randomUUID());
+    Object.assign(p, { cpu: true, connected: true, ready: true });
+    this.evaluateLobby();
+    this.changed();
+    return p;
+  }
+
+  removeCpu(slot: SlotId): boolean {
+    const p = this.slots.get(slot);
+    if (!p?.cpu) return false;
+    this.removePlayer(p.playerId);
+    return true;
+  }
+
+  /** A real person wants a slot: free the last CPU's slot (lobby only). */
+  private bumpCpu(): SlotId | undefined {
+    if (this.state !== 'LOBBY') return undefined;
+    const cpu = this.players()
+      .filter((p) => p.cpu)
+      .at(-1);
+    if (!cpu) return undefined;
+    this.clearGrace(cpu.playerId);
+    this.slots.delete(cpu.slot);
+    return cpu.slot;
   }
 
   kick(id: string): boolean {
@@ -451,7 +487,17 @@ export class GameSession {
     const base = { gameId: this.gameId, ranking, partial, teams: this.roundTeams };
     let leaderboard: LeaderboardEntry[] = [];
     try {
-      leaderboard = this.opts.saveResults?.(base) ?? [];
+      // CPU players never go on the all-time leaderboard
+      const cpus = new Set(
+        this.players()
+          .filter((p) => p.cpu)
+          .map((p) => p.playerId),
+      );
+      leaderboard =
+        this.opts.saveResults?.({
+          ...base,
+          ranking: ranking.filter((r) => !cpus.has(r.playerId)),
+        }) ?? [];
     } catch (err) {
       // A storage problem must never stop the game
       console.error('saving results failed', err);
@@ -480,7 +526,7 @@ export class GameSession {
       }
     }
     for (const p of this.players()) {
-      p.ready = false;
+      p.ready = p.cpu; // CPUs are always Ready
       p.score = 0;
     }
     this.endsAt = null;
@@ -559,13 +605,16 @@ export class GameSession {
   /** Lobby only: move connected people from the front of the queue into free slots. */
   private fillFromQueue() {
     if (this.state !== 'LOBBY') return;
-    let slot = this.freeSlot();
+    // Free slots first; then CPUs give way to people who are waiting
+    const nextSlot = () =>
+      this.freeSlot() ?? (this.queue.some((q) => q.connected) ? this.bumpCpu() : undefined);
+    let slot = nextSlot();
     while (slot) {
       const idx = this.queue.findIndex((q) => q.connected);
       if (idx < 0) break;
       const [entry] = this.queue.splice(idx, 1);
       this.promoteEntry(entry!, slot);
-      slot = this.freeSlot();
+      slot = nextSlot();
     }
     this.sendQueuePositions();
   }

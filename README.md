@@ -148,6 +148,10 @@ Each round lasts 60 s (changeable on the admin page). Pick the next game on the 
 
 **2v2 team mode** (admin page → Settings): with 3–4 players, P1 + P2 (top) play against P3 + P4 (bottom) in Sumo, Paint, Quiz, Air Hockey and Tanks. Scores are team totals, and teammates can't hurt each other.
 
+**Cycle games** (admin page → Settings): after every round the next game is picked automatically, so a kiosk runs through all eight without anyone touching it.
+
+**CPU players** (admin page → Players → Add CPU, in the lobby): computer players for when only one person is around. They are always Ready, play like eager beginners, give their slot to a real person who scans in, and never appear on the all-time leaderboard.
+
 Quiz questions live in `apps/display/src/games/quiz-battle/questions.ts`. Add your own (the first answer is the right one), then `pnpm build`.
 
 ## Configuration (`.env`)

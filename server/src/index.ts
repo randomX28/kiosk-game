@@ -49,7 +49,7 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(app.server, {
   pingInterval: 5000,
   pingTimeout: 5000,
 });
-const { session, db } = registerSockets(io, app.log);
+const { session, db, stopCpu } = registerSockets(io, app.log);
 
 // Join URL (with the current token) for bots and the phone's "done" screen.
 // The token is shown on the lobby screen anyway, so exposing it here is fine.
@@ -65,6 +65,7 @@ app.log.info(`Controller: http://${config.HOST_IP}:${config.PORT}/play/  (${host
 app.log.info(`Admin:      http://localhost:${config.PORT}/admin/`);
 
 const shutdown = async () => {
+  stopCpu();
   session.dispose();
   io.close();
   db.close();

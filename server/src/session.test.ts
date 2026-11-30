@@ -382,4 +382,60 @@ describe('GameSession', () => {
       s.dispose();
     });
   });
+
+  describe('CPU players', () => {
+    it('are always Ready, so one person plus a CPU can start a round', () => {
+      const { s } = setup({ minPlayers: 2 });
+      s.join('a', 'a', T);
+      const cpu = s.addCpu('P4');
+      expect(cpu).toMatchObject({ slot: 'P4', cpu: true });
+      expect(s.roster().find((r) => r.cpu)?.status).toBe('ready');
+      s.setReady('a', true);
+      expect(s.roundInfo().endsAt).not.toBeNull(); // lobby countdown running
+      s.dispose();
+    });
+
+    it('give their slot to a real person who joins', () => {
+      const { s } = setup({}, 2);
+      s.join('a', 'a', T);
+      s.addCpu();
+      const b = s.join('b', 'b', T);
+      expect(b).toMatchObject({ kind: 'joined' });
+      expect(s.roster().some((r) => r.cpu)).toBe(false);
+      s.dispose();
+    });
+
+    it('are left off the all-time leaderboard', () => {
+      const saved: { ranking: { playerId: string }[] }[] = [];
+      const s = new GameSession({
+        maxPlayers: 4,
+        settings: { ...SETTINGS, autoLoop: false },
+        token: T,
+        send: () => {},
+        onChange: () => {},
+        saveResults: (r) => (saved.push(r), []),
+      });
+      s.start();
+      const a = s.join('a', 'a', T);
+      const cpu = s.addCpu()!;
+      s.adminStart();
+      advance(COUNTDOWN_MS + 300);
+      s.end();
+      s.submitResult({ [cpu.playerId]: 9, [a.kind === 'joined' ? a.player.playerId : '']: 1 });
+      expect(saved[0]!.ranking.map((r) => r.playerId)).not.toContain(cpu.playerId);
+      expect(s.lastResults!.ranking).toHaveLength(2); // still shown on the results screen
+      s.dispose();
+    });
+
+    it('can only be added in the lobby, into free slots', () => {
+      const { s } = setup({ minPlayers: 1, autoLoop: false });
+      s.join('a', 'a', T);
+      expect(s.addCpu('P1')?.slot).toBe('P2'); // P1 taken: next free slot
+      expect(s.removeCpu('P1')).toBe(false); // not a CPU
+      expect(s.removeCpu('P2')).toBe(true);
+      s.adminStart();
+      expect(s.addCpu()).toBeNull();
+      s.dispose();
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Server, Socket } from 'socket.io';
 import {
+  AdminCpuSchema,
   AdminExtendSchema,
   AdminKickSchema,
   AdminPromoteSchema,
@@ -20,6 +21,7 @@ import {
 import { config } from './config';
 import { ResultsDb } from './db';
 import { buildInfo, joinUrl } from './qr';
+import { CpuDriver } from './cpu';
 import { GameSession } from './session';
 
 type IO = Server<ClientToServerEvents, ServerToClientEvents>;
@@ -216,14 +218,13 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
         void refreshInfo();
       }),
     );
-    // CPU players are an optional extra (plan §3.7), not built yet
     socket.on(
       'admin:addCpu',
-      adminNoArgs(() => log.warn('CPU players are not implemented yet')),
+      admin(AdminCpuSchema, (m) => session.addCpu(m.slot)),
     );
     socket.on(
       'admin:removeCpu',
-      adminNoArgs(() => {}),
+      admin(AdminCpuSchema, (m) => session.removeCpu(m.slot)),
     );
     socket.on(
       'admin:resetLeaderboard',
@@ -242,5 +243,22 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
     });
   });
 
-  return { session, db };
+  // CPU players: generate their inputs while a round is running (plan §9)
+  const cpu = new CpuDriver();
+  const cpuTimer = setInterval(() => {
+    if (session.state !== 'PLAYING') return;
+    const ids = session
+      .players()
+      .filter((p) => p.cpu)
+      .map((p) => p.playerId);
+    if (!ids.length) return;
+    for (const { playerId, input } of cpu.tick(Date.now(), session.gameId, ids)) {
+      const out = { ...input, playerId };
+      if (out.type === 'axis') io.to('display').volatile.emit('input', out);
+      else io.to('display').emit('input', out);
+    }
+  }, 40);
+  const stopCpu = () => clearInterval(cpuTimer);
+
+  return { session, db, stopCpu };
 }
