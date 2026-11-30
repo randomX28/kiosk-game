@@ -8,40 +8,101 @@ The design and roadmap are in [plan.md](plan.md).
 
 ## What you need
 
-- **Node.js 22 or newer** ([nodejs.org](https://nodejs.org), LTS version)
-- **pnpm**, via Corepack (comes with Node). The exact version is pinned in `package.json`.
+- **Node.js 22 or newer** (the LTS version is best)
+- **pnpm**, the package manager. Its exact version is pinned in `package.json`, and the steps below install it.
+- **Git**, or download the code as a ZIP from GitHub instead
 - **Google Chrome** for the big screen
 - A Wi-Fi network the phones can join: the laptop's own hotspot, or a separate router (see [Networking](#networking))
 
 > Use `pnpm`, not `npm`. The packages in this repo link to each other with `workspace:*`, which npm can't install.
 
-## Quick start
+## Download and run
 
-**Windows (PowerShell):**
+The repository is at **https://github.com/randomX28/kiosk-game**. If it is private, the owner has to add you as a collaborator first. Then sign in to GitHub when `git clone` asks for it.
+
+### Windows
+
+**1. Install Node.js and Git** (once). In PowerShell:
 
 ```powershell
-git clone <repo-url> kiosk-game
+winget install OpenJS.NodeJS.LTS Git.Git
+```
+
+Or download the installers from [nodejs.org](https://nodejs.org) and [git-scm.com](https://git-scm.com). **Close and reopen PowerShell** afterwards so it finds the new commands. Check with `node -v`, which should print `v22` or higher.
+
+**2. Install pnpm** (once). Open PowerShell **as Administrator** (right-click → Run as administrator):
+
+```powershell
+corepack enable pnpm
+```
+
+If that says `corepack` is not recognized (newer Node versions don't include it), run `npm install -g corepack` first, then try again. Close the Administrator window afterwards.
+
+**3. Download the code** in a normal PowerShell window:
+
+```powershell
+cd $HOME\Documents
+git clone https://github.com/randomX28/kiosk-game.git
 cd kiosk-game
-corepack enable pnpm          # once; run PowerShell as Administrator for this line
+```
+
+Without Git: on the GitHub page, click **Code → Download ZIP**, extract it, then `cd` into the extracted folder.
+
+**4. Install, configure and start:**
+
+```powershell
 pnpm install
 pnpm build
-Copy-Item .env.example .env   # then edit .env (Wi-Fi name + password, admin PIN)
+Copy-Item .env.example .env
+notepad .env                  # set WIFI_SSID, WIFI_PASSWORD, ADMIN_PIN, then save
 pnpm start
 ```
 
-**Linux / macOS:**
+The first time, Windows Firewall asks whether to allow Node.js. Click **Allow** for private networks (see [Firewall](#firewall)).
+
+### Linux (Ubuntu, Pop!\_OS, Debian, Fedora…)
+
+**1. Install Node.js and Git** (once). The `nodejs` package from apt is usually too old, so use [nvm](https://github.com/nvm-sh/nvm):
 
 ```bash
-git clone <repo-url> kiosk-game
+sudo apt install -y git curl          # Fedora: sudo dnf install -y git curl
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+exec $SHELL                           # reload the shell so it finds nvm
+nvm install 22
+node -v                               # should print v22 or higher
+```
+
+**2. Install pnpm** (once):
+
+```bash
+corepack enable pnpm
+```
+
+If `corepack` is not found, run `npm install -g corepack` first. With nvm you don't need `sudo` for either command.
+
+**3. Download the code:**
+
+```bash
+cd ~/Documents
+git clone https://github.com/randomX28/kiosk-game.git
 cd kiosk-game
-corepack enable pnpm          # once; add sudo if it fails with a permission error
+```
+
+**4. Install, configure and start:**
+
+```bash
 pnpm install
 pnpm build
-cp .env.example .env          # then edit .env (Wi-Fi name + password, admin PIN)
+cp .env.example .env
+nano .env                             # set WIFI_SSID, WIFI_PASSWORD, ADMIN_PIN; Ctrl+O, Enter, Ctrl+X
 pnpm start
 ```
 
-The server prints the addresses to open:
+macOS works the same way: install Node with `brew install node@22` or from nodejs.org, then follow steps 2–4.
+
+### Open the pages
+
+Once `pnpm start` is running, keep that window open. Stop the server with **Ctrl+C**. The server prints the addresses to open:
 
 | Page | Where | Address |
 |---|---|---|
@@ -49,7 +110,26 @@ The server prints the addresses to open:
 | Admin | Laptop (or any device on the network) | `http://localhost:8080/admin` |
 | Phones | Scan the QR code on the big screen | `http://<laptop-ip>:8080/play` |
 
-The first `pnpm install` downloads a ready-made SQLite module (`better-sqlite3`) for your system. If that fails on Windows, install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the "Desktop development with C++" workload, then run `pnpm install` again.
+To try it without phones, run `pnpm bots 4` in a second terminal. Four fake players then join the game.
+
+### Getting updates
+
+```bash
+git pull
+pnpm install
+pnpm build
+```
+
+Then restart `pnpm start`. Your `.env` and the saved leaderboard (`data/`) are kept.
+
+### If `pnpm install` fails on the SQLite module
+
+The first `pnpm install` downloads a ready-made SQLite module (`better-sqlite3`) for your system. If no ready-made version exists, it has to be compiled, which needs build tools:
+
+- **Windows:** install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the "Desktop development with C++" workload.
+- **Linux:** `sudo apt install -y build-essential python3`
+
+Then run `pnpm install` again.
 
 ## Configuration (`.env`)
 
@@ -138,4 +218,8 @@ Results and the leaderboard are stored in `data/kiosk.db`, which is created auto
 | QR code points to the wrong address | Set `HOST_IP` in `.env` to the laptop's address on the phones' network (Windows: `ipconfig`, Linux: `ip a`). |
 | `EADDRINUSE: address already in use :::8080` | Something else uses port 8080. Stop it, or set another `PORT` in `.env`. |
 | `npm install` fails with `workspace:*` | Use `pnpm install` (see [What you need](#what-you-need)). |
+| `pnpm`, `node` or `git` "is not recognized" (Windows) / "command not found" (Linux) | Close and reopen the terminal after installing. On Linux with nvm, run `nvm use 22`. |
+| Windows: "running scripts is disabled on this system" | Run once in PowerShell: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then reopen it. |
+| `corepack enable` fails with "EPERM" / "permission denied" | Windows: run it in an Administrator PowerShell. Linux without nvm: `sudo corepack enable pnpm`. |
+| `ERR_PNPM_UNSUPPORTED_ENGINE` or errors mentioning Node version | Node is too old. Install Node 22 or newer (`node -v` to check). |
 | Every file shows as changed or lint fails on Windows | Line endings. The repo's `.gitattributes` keeps LF. If you cloned before it existed: `git rm --cached -r . ; git reset --hard` |
