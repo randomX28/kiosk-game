@@ -14,6 +14,13 @@ describe('light cycles rules', () => {
   it('starts riders in their corners, heading inwards', () => {
     expect(startFor('top-left', 50, 70)).toEqual({ x: 11, y: 10, dir: 'down' });
     expect(startFor('bottom-right', 50, 70)).toMatchObject({ dir: 'up' });
+    // No rider starts in the same column as the one coming the other way
+    const cols = new Set(
+      (['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map(
+        (c) => startFor(c, 50, 70).x,
+      ),
+    );
+    expect(cols.size).toBe(4);
   });
 
   it('ignores U-turns and limits queued turns', () => {

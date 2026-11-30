@@ -33,7 +33,10 @@ export interface Rider {
   alive: boolean;
 }
 
-/** Start cell + heading for each corner: everyone starts heading inwards along the long axis. */
+/**
+ * Start cell + heading for each corner: top riders head down, bottom riders up.
+ * The bottom pair starts further in, so nobody begins on a head-on course.
+ */
 export function startFor(
   corner: Corner,
   cols: number,
@@ -41,8 +44,9 @@ export function startFor(
 ): Pick<Rider, 'x' | 'y' | 'dir'> {
   const left = corner.endsWith('left');
   const top = corner.startsWith('top');
+  const inset = top ? 0.22 : 0.36;
   return {
-    x: left ? Math.floor(cols * 0.22) : Math.ceil(cols * 0.78) - 1,
+    x: left ? Math.floor(cols * inset) : Math.ceil(cols * (1 - inset)) - 1,
     y: top ? Math.floor(rows * 0.15) : Math.ceil(rows * 0.85) - 1,
     dir: top ? 'down' : 'up',
   };
