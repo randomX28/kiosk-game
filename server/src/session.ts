@@ -487,17 +487,15 @@ export class GameSession {
     const base = { gameId: this.gameId, ranking, partial, teams: this.roundTeams };
     let leaderboard: LeaderboardEntry[] = [];
     try {
-      // CPU players never go on the all-time leaderboard
+      // The all-time leaderboard keeps each person's own score (not 2v2 team
+      // totals, which would crowd out solo rounds), and never CPU players
       const cpus = new Set(
         this.players()
           .filter((p) => p.cpu)
           .map((p) => p.playerId),
       );
-      leaderboard =
-        this.opts.saveResults?.({
-          ...base,
-          ranking: ranking.filter((r) => !cpus.has(r.playerId)),
-        }) ?? [];
+      const own = this.rank(false).filter((r) => !cpus.has(r.playerId));
+      leaderboard = this.opts.saveResults?.({ ...base, ranking: own }) ?? [];
     } catch (err) {
       // A storage problem must never stop the game
       console.error('saving results failed', err);
@@ -648,7 +646,10 @@ export class GameSession {
    * In a 2v2 round every player is ranked by their team's total.
    */
   ranking(): RankEntry[] {
-    const teams = this.roundTeams && this.state !== 'LOBBY';
+    return this.rank(this.roundTeams && this.state !== 'LOBBY');
+  }
+
+  private rank(teams: boolean): RankEntry[] {
     const totals = teamTotals(this.players());
     const sorted = this.players()
       .map((p) => ({

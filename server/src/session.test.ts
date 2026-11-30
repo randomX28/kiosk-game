@@ -325,6 +325,34 @@ describe('GameSession', () => {
       return { s, results, ids, lobbyTeams };
     };
 
+    it("saves each person's own score to the leaderboard, not the team total", () => {
+      const saved: { ranking: { name: string; score: number }[] }[] = [];
+      const s = new GameSession({
+        maxPlayers: 4,
+        settings: { ...SETTINGS, teamMode: true, autoLoop: false },
+        token: T,
+        send: () => {},
+        onChange: () => {},
+        saveResults: (r) => (saved.push(r), []),
+      });
+      s.start();
+      const ids = ['a', 'b', 'c'].map((n) => {
+        const j = s.join(n, n, T);
+        return j.kind === 'joined' ? j.player.playerId : '';
+      });
+      s.adminStart();
+      advance(COUNTDOWN_MS + 300);
+      s.end();
+      s.submitResult({ [ids[0]!]: 3, [ids[1]!]: 1, [ids[2]!]: 5 });
+      expect(Object.fromEntries(saved[0]!.ranking.map((r) => [r.name, r.score]))).toEqual({
+        a: 3,
+        b: 1,
+        c: 5,
+      });
+      expect(s.lastResults!.ranking.find((r) => r.name === 'a')!.score).toBe(4); // screen: team
+      s.dispose();
+    });
+
     it('ranks everyone by team total: P1+P2 against P3+P4', () => {
       const { s, results, ids, lobbyTeams } = play(true, ['a', 'b', 'c']);
       expect(lobbyTeams).toBe(true);

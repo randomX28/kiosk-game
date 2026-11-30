@@ -104,7 +104,7 @@ export class ResultsScene extends Phaser.Scene {
     const lb = res.leaderboard;
     if (lb.length > 0) {
       const top0 = 1380;
-      const roundIds = new Set(res.ranking.map((r) => `${r.name}|${r.slot}|${r.score}`));
+      const roundIds = new Set(res.ranking.map((r) => `${r.name}|${r.slot}`));
       this.content.add(
         this.add
           .text(
@@ -115,10 +115,13 @@ export class ResultsScene extends Phaser.Scene {
           )
           .setOrigin(0.5),
       );
+      const newest = Math.max(...lb.map((e) => e.at));
       lb.forEach((e, i) => {
         const y = top0 + 70 + i * 62;
-        // Highlight entries set in this round
-        const fresh = roundIds.has(`${e.name}|${e.slot}|${e.score}`) && Date.now() - e.at < 60_000;
+        // Highlight entries set in this round: all saved together, so they share
+        // the newest timestamp (scores can differ from the screen in 2v2 rounds)
+        const fresh =
+          e.at === newest && roundIds.has(`${e.name}|${e.slot}`) && Date.now() - e.at < 60_000;
         const colour = fresh ? '#ffd54f' : '#c5cae9';
         this.content.add([
           this.add.text(W / 2 - 330, y, `${i + 1}.`, text(40, colour, false)).setOrigin(0, 0.5),
