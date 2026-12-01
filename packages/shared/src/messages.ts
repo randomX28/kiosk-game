@@ -42,6 +42,9 @@ export const ScoresSchema = z.record(IdSchema, z.number());
 export type Scores = z.infer<typeof ScoresSchema>;
 
 export const AdminLoginSchema = z.object({ pin: z.string().min(1).max(32) });
+/** Reply to admin:login. `locked`: too many wrong PINs from this address. */
+export type AdminLoginResult =
+  { ok: true } | { ok: false; reason: 'wrong' | 'locked'; retryInSecs?: number };
 export const AdminSetGameSchema = z.object({ gameId: GameIdSchema });
 export const AdminExtendSchema = z.object({ secs: z.number().int().min(1).max(600) });
 export const AdminKickSchema = z.object({ id: IdSchema });
@@ -197,7 +200,7 @@ export interface ClientToServerEvents {
   result: (msg: Scores) => void;
 
   // admin
-  'admin:login': (msg: z.input<typeof AdminLoginSchema>, ack: Ack<{ ok: boolean }>) => void;
+  'admin:login': (msg: z.input<typeof AdminLoginSchema>, ack: Ack<AdminLoginResult>) => void;
   'admin:setGame': (msg: z.input<typeof AdminSetGameSchema>) => void;
   'admin:start': () => void;
   'admin:pause': () => void;

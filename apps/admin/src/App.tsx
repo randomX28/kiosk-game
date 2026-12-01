@@ -9,7 +9,7 @@ import {
   type Settings,
   type SlotId,
 } from '@kiosk/shared';
-import { fmtClock, socket, useAdminState, useNow } from './net';
+import { fmtClock, login, logout, socket, useAdminState, useAuth, useNow } from './net';
 
 // =====================================================================
 // Small building blocks
@@ -457,7 +457,57 @@ function ResultsPanel({ snap }: { snap: AdminSnapshot }) {
 // Page
 // =====================================================================
 
+function PinScreen({ error, checking }: { error?: string; checking: boolean }) {
+  const [pin, setPin] = useState('');
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-slate-100">
+      <form
+        className="w-full max-w-xs space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pin) login(pin);
+        }}
+      >
+        <h1 className="text-2xl font-bold">Kiosk Admin</h1>
+        <label className="block text-sm text-slate-400">
+          Admin PIN
+          <input
+            autoFocus
+            type="password"
+            inputMode="numeric"
+            autoComplete="current-password"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            className="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-lg tracking-widest text-slate-100"
+          />
+        </label>
+        {error && <p className="text-sm text-rose-400">{error}</p>}
+        <button
+          type="submit"
+          disabled={!pin || checking}
+          className="w-full rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+        >
+          {checking ? 'Checking…' : 'Unlock'}
+        </button>
+        <p className="text-xs text-slate-500">The PIN is ADMIN_PIN in the server's .env file.</p>
+      </form>
+    </main>
+  );
+}
+
 export function App() {
+  const auth = useAuth();
+  if (auth.kind !== 'ok')
+    return (
+      <PinScreen
+        error={auth.kind === 'needPin' ? auth.error : undefined}
+        checking={auth.kind === 'checking'}
+      />
+    );
+  return <Dashboard />;
+}
+
+function Dashboard() {
   const { connected, snap, info } = useAdminState();
   const [showQr, setShowQr] = useState(false);
 
@@ -484,6 +534,9 @@ export function App() {
             }
           >
             Rotate QR
+          </Btn>
+          <Btn onClick={logout} title="Forget the PIN on this device">
+            Lock
           </Btn>
         </div>
       </header>

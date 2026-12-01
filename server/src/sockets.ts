@@ -4,6 +4,7 @@ import {
   AdminCpuSchema,
   AdminExtendSchema,
   AdminKickSchema,
+  AdminLoginSchema,
   AdminPromoteSchema,
   AdminRenameSchema,
   AdminSetGameSchema,
@@ -18,6 +19,7 @@ import {
   type ServerInfo,
   type ServerToClientEvents,
 } from '@kiosk/shared';
+import { AdminGate } from './adminAuth';
 import { config } from './config';
 import { ResultsDb } from './db';
 import { buildInfo, joinUrl } from './qr';
@@ -30,6 +32,9 @@ type S = Socket<ClientToServerEvents, ServerToClientEvents>;
 /** Socket handlers per role (plan §3.2). All game rules live in GameSession. */
 export function registerSockets(io: IO, log: FastifyBaseLogger) {
   const db = new ResultsDb(config.DB_PATH);
+  const gate = new AdminGate(config.ADMIN_PIN);
+  if (config.ADMIN_PIN === '1234')
+    log.warn('ADMIN_PIN is still the default 1234: set your own in .env before the event');
   log.info({ path: config.DB_PATH, rounds: db.roundCount() }, 'results database ready');
 
   // Coalesce bursts of changes into one broadcast per event-loop turn
@@ -86,7 +91,9 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
 
   io.on('connection', (socket: S) => {
     let role: Role | null = null;
-    const is = (r: Role) => role === r;
+    /** Admin sockets only get state and controls after a correct PIN. */
+    let authed = false;
+    const is = (r: Role) => role === r && (r !== 'admin' || authed);
 
     socket.on('clock:ping', (ack) => {
       if (typeof ack === 'function') ack(Date.now());
@@ -96,8 +103,28 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
       const msg = HelloSchema.safeParse(raw);
       if (!msg.success || role) return; // role is fixed for the socket's lifetime
       role = msg.data.role;
-      void socket.join(role);
       log.info({ id: socket.id, role }, 'client connected');
+      if (role === 'admin') return; // waits for admin:login
+      void socket.join(role);
+      sendState();
+    });
+
+    socket.on('admin:login', (raw, ack) => {
+      if (role !== 'admin' || typeof ack !== 'function') return;
+      const msg = AdminLoginSchema.safeParse(raw);
+      if (!msg.success) return ack({ ok: false, reason: 'wrong' });
+      const res = gate.check(socket.handshake.address, msg.data.pin);
+      ack(res);
+      if (!res.ok)
+        return void log.warn({ addr: socket.handshake.address, res }, 'admin login failed');
+      if (authed) return;
+      authed = true;
+      void socket.join('admin');
+      log.info({ id: socket.id, addr: socket.handshake.address }, 'admin logged in');
+      sendState();
+    });
+
+    const sendState = () => {
       // Full state on every (re)connect (plan §3.3 resilience)
       socket.emit('roster', session.roster());
       socket.emit('round', session.roundInfo());
@@ -105,7 +132,7 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
       if (role !== 'player' && info) socket.emit('info', info);
       if (role === 'admin') socket.emit('snapshot', snapshot());
       broadcast(); // device count / display status changed
-    });
+    };
 
     // ---------- player ----------
 
@@ -155,7 +182,7 @@ export function registerSockets(io: IO, log: FastifyBaseLogger) {
       if (msg.success) session.submitResult(msg.data);
     });
 
-    // ---------- admin (PIN auth arrives in M5) ----------
+    // ---------- admin (only after admin:login, see `is`) ----------
 
     const admin = <T>(
       schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } },

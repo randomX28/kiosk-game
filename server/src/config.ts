@@ -15,7 +15,6 @@ const ConfigSchema = z.object({
   /** Address phones use to reach this machine (join QR). Empty = detect automatically. */
   HOST_IP: z.string().trim().default(''),
   ADMIN_PIN: z.string().default('1234'),
-  JWT_SECRET: z.string().default('dev-secret-change-me'),
   WIFI_SSID: z.string().default('GameZone'),
   WIFI_PASSWORD: z.string().default(''),
   ROUND_SECONDS: z.coerce.number().int().default(60),

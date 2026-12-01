@@ -163,7 +163,7 @@ Copy `.env.example` to `.env` and edit it. `.env` is not committed, so your Wi-F
 | `WIFI_SSID`, `WIFI_PASSWORD` | The Wi-Fi network the phones should join. Shown as a QR code on the lobby screen. |
 | `HOST_IP` | The laptop's address that goes into the join QR code. **Leave it empty** to detect it automatically. Set it if the QR code shows the wrong address. |
 | `PORT` | Server port (default `8080`) |
-| `ADMIN_PIN`, `JWT_SECRET` | Admin login (enforced from milestone M5). Change both. |
+| `ADMIN_PIN` | PIN for the admin page. Change it from `1234` before the event: guests share the Wi-Fi. 5 wrong tries lock that device out for a minute. Each browser remembers the PIN until you press **Lock**. |
 | `ROUND_SECONDS`, `LOBBY_COUNTDOWN_SECONDS`, `MIN_PLAYERS`, `MAX_PLAYERS` | Starting values; round settings can also be changed live on the admin page. |
 
 When the server starts, it logs which address it chose and why, for example `(detected: Windows Mobile Hotspot on "Local Area Connection* 10")`.

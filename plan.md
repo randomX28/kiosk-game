@@ -72,7 +72,7 @@ The display is the only renderer, so running physics there (rather than on the s
 | QR generation | **`qrcode`** npm package (Wi-Fi QR + join QR) |
 | Join tokens | One token per event/session, rotated by admin (blocks stale QR photos). Rotation only affects **new** joins: players in slots and phones in the queue keep their `sessionId` and stay valid, including on reconnect |
 | Name filter | Simple bad-word list + length limit (names show on a public screen) |
-| Admin auth | PIN login, then a signed **JWT (`jose`)** in an httpOnly, `SameSite=Strict` cookie. **Do not set `Secure`**: the site is plain HTTP, so the browser would never send a `Secure` cookie |
+| Admin auth | PIN sent over the admin socket (`admin:login`); the socket gets state and controls only after a correct PIN. 5 wrong tries lock that address out for 60 s. The browser keeps the PIN in localStorage and re-sends it on reconnect. (Simpler than the JWT cookie first planned, and nothing else needs a session.) |
 | Logging | **pino** |
 | Process manager | **systemd** user service with `Restart=always` (pm2 also works if preferred) |
 | Config | `.env`: port, admin PIN, Wi-Fi SSID/password, round length, max players |
@@ -145,7 +145,7 @@ kiosk-game/
 │  ├─ index.ts          Fastify + Socket.IO bootstrap, static serving
 │  ├─ session.ts        GameSession: roster, round state machine, timer
 │  ├─ sockets.ts        handlers per role (display / player / admin)
-│  ├─ auth.ts           admin PIN + JWT
+│  ├─ adminAuth.ts      admin PIN check + lock-out
 │  ├─ qr.ts             Wi-Fi QR + join QR
 │  └─ db.ts             SQLite results + leaderboard
 ├─ apps/
